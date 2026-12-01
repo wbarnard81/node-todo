@@ -1,0 +1,18 @@
+{
+  "name": "node-todo",
+  "version": "1.0.0",
+  "description": "A small Node.js todo app backed by PostgreSQL. Runs on Netlify (functions + Netlify Database) or on any server with Node and Postgres.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@netlify/database": "^2.0.4",
+    "pg": "^8.23.1"
+  }
+}
