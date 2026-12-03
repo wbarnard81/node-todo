@@ -28,6 +28,7 @@
     .empty, .error { padding: 16px; text-align: center; color: var(--muted); }
     .error { color: var(--danger); }
     input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+    .footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 12px 0 0; min-height: 40px; }
   </style>
 </head>
 <body>
@@ -41,6 +42,7 @@
   </form>
   <p id="status" class="muted" role="status" aria-live="polite"></p>
   <ul id="list" aria-label="Todos"></ul>
+  <p class="footer"><span id="count" class="muted"></span><button id="clear" type="button" hidden>Clear completed</button></p>
 </main>
 <script>
   const list = document.getElementById('list');
@@ -54,7 +56,15 @@
     return data;
   }
 
+  const count = document.getElementById('count');
+  const clearBtn = document.getElementById('clear');
+
   function render(todos) {
+    const left = todos.filter(t => !t.done).length;
+    const done = todos.length - left;
+    count.textContent = todos.length ? left + (left === 1 ? ' item' : ' items') + ' left' : '';
+    clearBtn.hidden = done === 0;
+    clearBtn.textContent = 'Clear completed (' + done + ')';
     list.replaceChildren();
     if (!todos.length) {
       const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nothing to do. Add your first todo above.';
@@ -87,6 +97,10 @@
     try { await api('/' + id, { method: 'DELETE' }); await load(); status.textContent = 'Deleted.'; }
     catch (e) { status.textContent = e.message; }
   }
+  clearBtn.addEventListener('click', async () => {
+    try { const r = await api('', { method: 'DELETE' }); await load(); status.textContent = 'Cleared ' + r.deleted + ' completed.'; }
+    catch (e) { status.textContent = e.message; }
+  });
   document.getElementById('add').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const input = document.getElementById('title');

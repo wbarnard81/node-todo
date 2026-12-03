@@ -40,6 +40,7 @@ returns `ok` for health checks.
 | POST | `/api/todos` | `{ "title": "..." }` | The new todo |
 | PATCH | `/api/todos/:id` | `{ "done": true }` and/or `{ "title": "..." }` | The updated todo |
 | DELETE | `/api/todos/:id` | | 204 No Content |
+| DELETE | `/api/todos` | | Removes all completed todos: `{ "deleted": n }` |
 
 ## Database connection
 
