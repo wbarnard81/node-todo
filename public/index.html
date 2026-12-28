@@ -22,6 +22,8 @@
     ul { list-style: none; padding: 0; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
     li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid var(--line); }
     li:first-child { border-top: 0; }
+    #done-block { margin-top: 28px; }
+    h2 { margin: 0 0 8px; font-size: 1.1rem; }
     li label { flex: 1; display: flex; gap: 10px; align-items: center; cursor: pointer; }
     li.done span { text-decoration: line-through; color: var(--muted); }
     li button { padding: 4px 10px; font-size: .85rem; color: var(--danger); }
@@ -41,9 +43,16 @@
   </form>
   <p id="status" class="muted" role="status" aria-live="polite"></p>
   <ul id="list" aria-label="Todos"></ul>
+  <section id="done-block" aria-labelledby="done-heading" hidden>
+    <h2 id="done-heading">Completed</h2>
+    <ul id="done-list" aria-labelledby="done-heading"></ul>
+  </section>
 </main>
 <script>
   const list = document.getElementById('list');
+  const doneBlock = document.getElementById('done-block');
+  const doneHeading = document.getElementById('done-heading');
+  const doneList = document.getElementById('done-list');
   const status = document.getElementById('status');
 
   async function api(path = '', options = {}) {
@@ -54,34 +63,46 @@
     return data;
   }
 
+  // Open todos on top; completed ones in their own block at the bottom.
   function render(todos) {
-    list.replaceChildren();
-    if (!todos.length) {
-      const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nothing to do. Add your first todo above.';
-      list.append(li); return;
-    }
-    for (const t of todos) {
-      const li = document.createElement('li'); if (t.done) li.className = 'done';
-      const label = document.createElement('label');
-      const box = document.createElement('input'); box.type = 'checkbox'; box.checked = t.done;
-      box.addEventListener('change', () => update(t.id, { done: box.checked }));
-      const text = document.createElement('span'); text.textContent = t.title;
-      label.append(box, text);
-      const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete';
-      del.setAttribute('aria-label', 'Delete "' + t.title + '"');
-      del.addEventListener('click', () => remove(t.id));
-      li.append(label, del);
+    const open = todos.filter((t) => !t.done);
+    const done = todos.filter((t) => t.done);
+    list.replaceChildren(...open.map(row));
+    if (!open.length) {
+      const li = document.createElement('li'); li.className = 'empty';
+      li.textContent = done.length ? 'All done!' : 'Nothing to do. Add your first todo above.';
       list.append(li);
     }
+    doneList.replaceChildren(...done.map(row));
+    doneHeading.textContent = 'Completed (' + done.length + ')';
+    doneBlock.hidden = !done.length;
+  }
+
+  function row(t) {
+    const li = document.createElement('li'); if (t.done) li.className = 'done';
+    const label = document.createElement('label');
+    const box = document.createElement('input'); box.type = 'checkbox'; box.checked = t.done; box.id = 'todo-' + t.id;
+    box.addEventListener('change', () => toggle(t.id, box.checked));
+    const text = document.createElement('span'); text.textContent = t.title;
+    label.append(box, text);
+    const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete';
+    del.setAttribute('aria-label', 'Delete "' + t.title + '"');
+    del.addEventListener('click', () => remove(t.id));
+    li.append(label, del);
+    return li;
   }
 
   async function load() {
     try { render(await api()); status.textContent = ''; }
-    catch (e) { list.replaceChildren(); status.textContent = 'Could not load todos: ' + e.message; }
+    catch (e) { list.replaceChildren(); doneBlock.hidden = true; status.textContent = 'Could not load todos: ' + e.message; }
   }
-  async function update(id, body) {
-    try { await api('/' + id, { method: 'PATCH', body: JSON.stringify(body) }); await load(); }
-    catch (e) { status.textContent = e.message; }
+  async function toggle(id, done) {
+    try {
+      await api('/' + id, { method: 'PATCH', body: JSON.stringify({ done }) });
+      await load();
+      document.getElementById('todo-' + id)?.focus(); // it moved to the other block
+      status.textContent = done ? 'Moved to Completed.' : 'Moved back to your todos.';
+    } catch (e) { await load(); status.textContent = e.message; }
   }
   async function remove(id) {
     try { await api('/' + id, { method: 'DELETE' }); await load(); status.textContent = 'Deleted.'; }
